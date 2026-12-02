@@ -1,0 +1,7 @@
+plain C++: 1 distinct result(s)
+  gaussian=1baded4b3128fd64 sobel=9d0380415781d3c3 resize=7a465b02bebea000
+    <- amd64/plain C++, arm64/plain C++, riscv64-novector/plain C++, riscv64-vlen256/plain C++, riscv64/plain C++
+SIMD backends: 1 distinct result(s)
+  gaussian=9d9db19da7fc07a9 sobel=38bd2503bf76e579 resize=9efb581e1cda41f7
+    <- amd64/AVX2, amd64/AVX2+OpenMP, arm64/NEON, arm64/NEON+OpenMP, riscv64-vlen256/RVV, riscv64-vlen256/RVV+OpenMP, riscv64/RVV, riscv64/RVV+OpenMP
+bit-identical across architectures

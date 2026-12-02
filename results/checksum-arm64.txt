@@ -1,0 +1,4 @@
+# cpu: aarch64: asimd, auto: NEON+OpenMP
+plain C++    gaussian=1baded4b3128fd64 sobel=9d0380415781d3c3 resize=7a465b02bebea000
+NEON         gaussian=9d9db19da7fc07a9 sobel=38bd2503bf76e579 resize=9efb581e1cda41f7
+NEON+OpenMP  gaussian=9d9db19da7fc07a9 sobel=38bd2503bf76e579 resize=9efb581e1cda41f7

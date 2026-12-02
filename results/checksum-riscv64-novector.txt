@@ -1,0 +1,2 @@
+# cpu: riscv64: rv64acdfim, auto: plain C++
+plain C++    gaussian=1baded4b3128fd64 sobel=9d0380415781d3c3 resize=7a465b02bebea000
