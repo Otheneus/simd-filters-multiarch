@@ -87,8 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: results, merge-multiple: true }
+        with: { path: ci-results, merge-multiple: true }   # not results/, which holds committed copies
       - name: Compare checksums
-        run: python3 scripts/compare_checksums.py results/checksum-*.txt
+        run: python3 scripts/compare_checksums.py ci-results/checksum-*.txt
       - name: QEMU vs real arm64
-        run: python3 scripts/qemu_slowdown.py results/bench-arm64-native.csv results/bench-arm64-qemu.csv | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/qemu_slowdown.py ci-results/bench-arm64-native.csv ci-results/bench-arm64-qemu.csv | tee -a "$GITHUB_STEP_SUMMARY"
