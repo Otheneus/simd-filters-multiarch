@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BENCH_SIZES: 256,512,1024,2048
+  BENCH_MIN_TIME: "0.3"
+
+jobs:
+  native:
+    name: ${{ matrix.arch }} (real hardware)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y ninja-build && g++ --version | head -1
+      - name: Build + test
+        run: bash scripts/cross-test.sh native
+      - name: Checksums
+        run: ./build/native/sif_checksum | tee checksum-${{ matrix.arch }}.txt
+      - name: Benchmark
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)|Vendor" || true
+          ./build/native/sif_bench --sizes $BENCH_SIZES --min-time $BENCH_MIN_TIME \
+            --csv bench-${{ matrix.arch }}-native.csv --md bench-${{ matrix.arch }}-native.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.arch }}-native
+          path: |
+            checksum-*.txt
+            bench-*
+
+  emulated:
+    name: ${{ matrix.arch }} (QEMU ${{ matrix.qemu_cpu || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, target: aarch64, bench: true }
+          - { arch: riscv64, target: riscv64, qemu_cpu: "rv64,v=true,vext_spec=v1.0,vlen=128", bench: true }
+          - { arch: riscv64-vlen256, target: riscv64, qemu_cpu: "rv64,v=true,vext_spec=v1.0,vlen=256" }
+          - { arch: riscv64-novector, target: riscv64, qemu_cpu: "rv64,v=false" }
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross toolchain + QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build qemu-user g++-aarch64-linux-gnu g++-14-riscv64-linux-gnu
+      - name: Build + test under QEMU
+        run: |
+          extra=()
+          [ -n "${{ matrix.qemu_cpu }}" ] && extra=(-DSIF_QEMU_RISCV_CPU=${{ matrix.qemu_cpu }})
+          bash scripts/cross-test.sh ${{ matrix.target }} "${extra[@]}"
+      - name: Checksums
+        run: |
+          if [ "${{ matrix.target }}" = aarch64 ]; then run=(qemu-aarch64 -L /usr/aarch64-linux-gnu)
+          else run=(qemu-riscv64 -cpu ${{ matrix.qemu_cpu }} -L /usr/riscv64-linux-gnu); fi
+          "${run[@]}" ./build/${{ matrix.target }}/sif_checksum | tee checksum-${{ matrix.arch }}.txt
+          echo "RUN=${run[*]}" >> "$GITHUB_ENV"
+      - name: Benchmark under QEMU
+        if: matrix.bench
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)" || true
+          $RUN ./build/${{ matrix.target }}/sif_bench --sizes $BENCH_SIZES --min-time $BENCH_MIN_TIME \
+            --csv bench-${{ matrix.arch }}-qemu.csv --md bench-${{ matrix.arch }}-qemu.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.arch }}-qemu
+          path: |
+            checksum-*.txt
+            bench-*
+
+  compare:
+    name: bit-identical across architectures
+    needs: [native, emulated]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: results, merge-multiple: true }
+      - name: Compare checksums
+        run: python3 scripts/compare_checksums.py results/checksum-*.txt
+      - name: QEMU vs real arm64
+        run: python3 scripts/qemu_slowdown.py results/bench-arm64-native.csv results/bench-arm64-qemu.csv | tee -a "$GITHUB_STEP_SUMMARY"

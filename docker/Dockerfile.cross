@@ -1,0 +1,8 @@
+# Cross-compilers for aarch64 and riscv64 plus QEMU user-mode, to build and run the test suite
+# for all three architectures on one x86-64 machine.
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      cmake ninja-build g++ make git ca-certificates python3 \
+      g++-aarch64-linux-gnu g++-14-riscv64-linux-gnu qemu-user \
+ && rm -rf /var/lib/apt/lists/*
