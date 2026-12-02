@@ -6,6 +6,7 @@ set -euo pipefail
 target=$1; shift
 src=$(cd "$(dirname "$0")/.." && pwd)
 build=${BUILD_ROOT:-$src/build}/$target
+mkdir -p "$(dirname "$build")"
 tc=()
 [ "$target" != native ] && tc=(-DCMAKE_TOOLCHAIN_FILE="$src/cmake/toolchains/$target-linux-gnu.cmake")
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSIF_ENABLE_CUDA=OFF "${tc[@]}" "$@" > "$build.configure.log" 2>&1 \
